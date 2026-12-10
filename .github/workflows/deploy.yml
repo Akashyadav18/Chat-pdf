@@ -1,4 +1,4 @@
-name: Chat-pdf
+name: Chat-pdf-deploy
 
 on:
   push:
@@ -6,11 +6,41 @@ on:
 
 jobs:
 
-  build:
+  build-and-deploy:
 
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
+
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Build jar
+      run: ./mvnw clean package -DskipTests
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v4
+      with:
+       username: ${{ secrets.DOCKERHUB_USERNAME }}
+       password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build Docker img
+      run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/structural-chunking-chat-pdf:${{ github.sha }} .
+
+    - name: push img to docker hub
+      run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/structural-chunking-chat-pdf:${{ github.sha }}
+
+    - name: Deploy on render
+      run: |
+        IMAGE_URL="docker.io/${{ secrets.DOCKERHUB_USERNAME }}/structural-chunking-chat-pdf:${{ github.sha }}"
+        
+        curl --fail --show-error --silent \
+          --get \
+          --data-urlencode "imgURL=$IMAGE_URL" \
+          "${{ secrets.RENDER_DEPLOY_HOOK }}"
