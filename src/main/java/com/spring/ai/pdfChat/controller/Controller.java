@@ -8,6 +8,6 @@ public class Controller {
 
     @GetMapping("/")
     public String hello(){
-        return "Hello from ci/cd pipeline";
+        return "Hello from ci/cd pipeline deploy on render";
     }
 }
